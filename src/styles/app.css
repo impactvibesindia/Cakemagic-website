@@ -1477,6 +1477,9 @@ textarea.input {
   font-weight: 400;
   color: var(--faint);
 }
+.field .field-note {
+  color: var(--ink-2);
+}
 .field-wide {
   grid-column: 1 / -1;
 }
@@ -1890,6 +1893,9 @@ textarea.input {
   border-radius: 16px;
   background: var(--green-soft);
   color: var(--green);
+}
+.success-box svg {
+  flex: none;
 }
 .success-box div {
   display: flex;

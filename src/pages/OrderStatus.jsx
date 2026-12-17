@@ -43,6 +43,13 @@ const prettyPhone = (p) => {
   return d.length === 10 ? `+91 ${d.slice(0, 5)} ${d.slice(5)}` : p;
 };
 
+// Under "Order placed": the order is on its way to the customer's WhatsApp, or is already there.
+function placedNote(order, phone) {
+  if (order.whatsapp === 'waiting') return `We are sending the order details to ${prettyPhone(phone)} on WhatsApp. Keep this page to check the status.`;
+  if (['sent', 'delivered', 'read'].includes(order.whatsapp)) return `The order details are on your WhatsApp, ${prettyPhone(phone)}. Keep this page to check the status.`;
+  return `We will call you on ${prettyPhone(phone)} if we need anything. Keep this page to check the status.`;
+}
+
 const when = (d) => new Date(d).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 export default function OrderStatus() {
@@ -87,8 +94,13 @@ export default function OrderStatus() {
     load();
     // Demo orders move on by themselves every few seconds; live ones when the bakery updates them.
     const timer = setInterval(load, (DEMO ? 5 : 30) * 1000);
-    return () => clearInterval(timer);
-  }, [load]);
+    // Just ordered: look once more soon, when the WhatsApp message has gone out.
+    const soon = fresh && !DEMO ? setTimeout(load, 8000) : 0;
+    return () => {
+      clearInterval(timer);
+      clearTimeout(soon);
+    };
+  }, [load, fresh]);
 
   if (!order) {
     return (
@@ -127,7 +139,7 @@ export default function OrderStatus() {
           <CircleCheck size={28} />
           <div>
             <strong>Order placed. Thank you, {order.customerName.split(' ')[0]}!</strong>
-            <span>We will call you on {prettyPhone(phone)} if we need anything. Keep this page to check the status.</span>
+            <span>{placedNote(order, phone)}</span>
           </div>
         </div>
       )}

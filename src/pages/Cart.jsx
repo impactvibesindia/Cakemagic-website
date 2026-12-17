@@ -271,6 +271,7 @@ export default function Cart() {
       <label className="field">
         <span>Mobile number</span>
         <input className="input" type="tel" value={form.phone} onChange={set('phone')} required pattern="[0-9+\s\-]{10,16}" title="10-digit mobile number" autoComplete="tel" />
+        {info?.orderOnWhatsapp && <small className="field-note">We send your order details to this number on WhatsApp.</small>}
       </label>
       <label className="field field-wide">
         <span>
@@ -410,7 +411,8 @@ export default function Cart() {
                 {!account ? guestFields : fulfilment === 'delivery' ? addressPicker : null}
                 {account && (
                   <p className="muted small">
-                    <Phone size={14} /> We will call +91 {account.phone.slice(0, 5)} {account.phone.slice(5)} about this order.
+                    <Phone size={14} /> {info?.orderOnWhatsapp ? 'We send your order details on WhatsApp to' : 'We will call'} +91 {account.phone.slice(0, 5)} {account.phone.slice(5)}
+                    {info?.orderOnWhatsapp ? '.' : ' about this order.'}
                   </p>
                 )}
               </>
