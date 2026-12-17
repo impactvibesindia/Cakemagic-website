@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, ChefHat, CircleCheck, Info, CreditCard, MessageCircle, Package, Phone, Receipt, RefreshCw, ThumbsUp } from 'lucide-react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import CakeSpecs from '../components/CakeSpecs';
 import { waLink } from '../components/Layout';
 import { useStore } from '../context/StoreContext';
 import { DEMO, fetchOrder, payOrder } from '../lib/api';
-import { money } from '../lib/pricing';
+import { kgLabel, money } from '../lib/pricing';
 
 const STEPS = {
   placed: { label: 'Order placed', icon: Receipt },
@@ -175,9 +176,9 @@ export default function OrderStatus() {
             <li key={n}>
               <span>
                 {i.quantity} × {i.name}
-                <small>{[i.eggless ? 'Eggless' : '', i.messageOnCake ? `“${i.messageOnCake}”` : ''].filter(Boolean).join(' · ')}</small>
               </span>
               <span>{money(i.unitPrice * i.quantity)}</span>
+              <CakeSpecs item={{ ...i, weight: i.weightKg ? kgLabel(i.weightKg) : '' }} />
             </li>
           ))}
         </ul>

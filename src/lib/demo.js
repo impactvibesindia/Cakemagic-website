@@ -2,7 +2,8 @@
 // public API does (Sales-CRM/server/src/routes/public.js and account.js), so the site can be
 // shown before the CRM is connected. Logins and orders are kept in this browser only and
 // never reach the bakery. Set VITE_USE_CRM=true to use the real CRM instead.
-import { CATEGORIES, OFFERS, PRODUCTS, STORE } from './demoData';
+import { cakeInfo, cakePrice, checkChoices, extraPerKg, kgLabel, readOptions, shopOptions, sizeAt, weightAllowed } from './cakeOptions';
+import { CATEGORIES, OFFERS, PRODUCTS as MENU, STORE } from './demoData';
 
 const CODE_TTL_SECONDS = 5 * 60;
 const RESEND_AFTER_SECONDS = 30;
@@ -46,13 +47,15 @@ const phoneKey = (phone) => {
   const digits = String(phone || '').replace(/\D/g, '');
   return digits.length >= 6 ? digits.slice(-10) : '';
 };
-const kgLabel = (kg) => (kg < 1 ? `${Math.round(kg * 1000)} g` : `${kg} kg`);
 const randomId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 const money = (n) => `${STORE.currency}${round(n).toLocaleString('en-IN')}`;
 
+const OPTIONS = readOptions();
+const LISTS = shopOptions(OPTIONS);
+const PRODUCTS = MENU.map((p) => ({ ...p, cake: cakeInfo(p, OPTIONS) }));
 const productById = new Map(PRODUCTS.map((p) => [p.id, p]));
 
-export const demoStore = () => ({ store: STORE, categories: CATEGORIES, products: PRODUCTS, offers: OFFERS });
+export const demoStore = () => ({ store: { ...STORE, cakeOptions: LISTS }, categories: CATEGORIES, products: PRODUCTS, offers: OFFERS });
 
 // ---------------------------------------------------------------------------
 // Prices (same rules as Sales-CRM/server/src/lib/storefront.js)
@@ -74,6 +77,24 @@ function priceLine(product, { variantId, weightKg, eggless }) {
     return { unitPrice: round((product.price + extraPerUnit) * kg), label: kgLabel(kg), weightKg: kg };
   }
   return { unitPrice: round(product.price + extraPerUnit), label: '' };
+}
+
+function readLine(product, item) {
+  const eggless = Boolean(item.eggless) || product.egglessOnly;
+  const { cake } = product;
+  if (!cake) {
+    const flavour = text(item.flavour).slice(0, 60);
+    return { eggless, flavour: product.flavours.includes(flavour) ? flavour : undefined, ...priceLine(product, { variantId: item.variantId, weightKg: item.weightKg, eggless }) };
+  }
+  const choices = checkChoices(product, cake, LISTS, item, (message) => fail(400, message));
+  if (cake.weights.length && item.weightKg) {
+    if (eggless && !product.egglessAvailable) fail(400, `${product.name} is not made eggless.`);
+    const kg = Number(item.weightKg);
+    if (!weightAllowed(cake, kg)) fail(400, `${product.name} is not made in that weight. Please pick another weight.`);
+    return { eggless, ...choices, unitPrice: cakePrice(cake, LISTS, { ...choices, weightKg: kg, eggless }), label: sizeAt(cake, kg)?.label || kgLabel(kg), weightKg: kg };
+  }
+  const priced = priceLine(product, { variantId: item.variantId, weightKg: item.weightKg, eggless });
+  return { eggless, ...choices, ...priced, unitPrice: round(priced.unitPrice + extraPerKg(cake, LISTS, choices) * (priced.weightKg || 1)) };
 }
 
 function lineName(productName, label, weightKg) {
@@ -107,16 +128,7 @@ function buildQuote(body, { strict = false } = {}) {
     if (!product) fail(400, 'Something in your cart is no longer on the menu. Please remove it and try again.');
     const quantity = Math.floor(Number(item.quantity) || 0);
     if (quantity < 1 || quantity > 50) fail(400, `Quantity of ${product.name} must be 1 to 50.`);
-    const eggless = Boolean(item.eggless) || product.egglessOnly;
-    const flavour = text(item.flavour).slice(0, 60);
-    return {
-      product,
-      quantity,
-      eggless,
-      flavour: flavour && product.flavours.includes(flavour) ? flavour : undefined,
-      message: text(item.message).slice(0, 60) || undefined,
-      ...priceLine(product, { variantId: item.variantId, weightKg: item.weightKg, eggless }),
-    };
+    return { product, quantity, message: text(item.message).slice(0, 60) || undefined, ...readLine(product, item) };
   });
 
   const subtotal = round(lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0));
@@ -351,7 +363,13 @@ function placeOrder(token, body) {
       name: lineName(l.product.name, l.label, l.weightKg),
       quantity: l.quantity,
       unitPrice: l.unitPrice,
+      flavour: l.flavour || '',
+      weightKg: l.weightKg || null,
       eggless: l.eggless,
+      cakeType: l.cakeType || '',
+      cakeCategory: l.cakeCategory || '',
+      shape: l.shape ? `${LISTS.shapes.find((s) => s.key === l.shape).name}${l.shapeNote ? ` (${l.shapeNote})` : ''}` : '',
+      designNote: l.designNote || '',
       messageOnCake: l.message || '',
     })),
     subtotal: quote.subtotal,

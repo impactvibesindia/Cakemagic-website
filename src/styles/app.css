@@ -1211,6 +1211,7 @@ h3 {
 .choice-group legend {
   float: left;
   width: 100%;
+  padding: 0;
   margin-bottom: 8px;
   font-size: 16px;
   font-weight: 700;
@@ -1232,6 +1233,11 @@ h3 {
 }
 .choice:first-of-type {
   border-top: 0;
+}
+.choice > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .choice input {
   width: 18px;
@@ -1264,6 +1270,7 @@ h3 {
 .pill-choice input {
   position: absolute;
   opacity: 0;
+  pointer-events: none;
 }
 .pill-choice small {
   font-size: 12.5px;
@@ -1278,10 +1285,137 @@ h3 {
   outline: 2px solid var(--red);
   outline-offset: 2px;
 }
-.sheet-foot {
+/* Flavours, cake types, categories and shapes: one line each, as many as fit in a row. */
+.pill-set + .pill-set {
+  margin-top: 14px;
+}
+.pill-set h3 {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.tap-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tap-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 7px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.tap-pill input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.tap-pill small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.tap-pill svg {
+  flex: none;
+  color: var(--faint);
+}
+.tap-pill.on {
+  border-color: var(--red);
+  background: var(--red-soft);
+  color: var(--red);
+}
+.tap-pill.on svg,
+.tap-pill.on small {
+  color: inherit;
+}
+@media (hover: hover) {
+  .tap-pill:not(.on):hover,
+  .pill-choice:not(.on):hover {
+    border-color: var(--ink-2);
+  }
+}
+.tap-pill:has(input:focus-visible) {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+.pill-choice s {
+  color: var(--faint);
+}
+.choice-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+.choice-detail > span {
+  font-size: 14px;
+  font-weight: 600;
+}
+.choice-detail small {
+  margin-left: 4px;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.choice-detail textarea {
+  resize: vertical;
+}
+.weight-more {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.weight-more small {
+  display: block;
+  margin-left: 0;
+}
+.weight-more .stepper {
+  flex: none;
+  width: 132px;
+  background: var(--red-soft);
+  color: var(--red);
+  box-shadow: none;
+}
+.weight-more .stepper button {
+  color: var(--red);
+}
+.choice-missing {
+  box-shadow: inset 0 0 0 1.5px var(--red);
+}
+.choice-error {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--red-dark);
+}
+.sheet-summary {
+  flex: 1 0 100%;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
   padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
   background: #fff;
@@ -1295,6 +1429,10 @@ h3 {
 }
 .sheet-foot .stepper button {
   color: var(--red);
+}
+.sheet-foot .btn-block {
+  flex: 1;
+  width: auto;
 }
 @media (max-width: 640px) {
   .sheet-overlay {
@@ -1536,6 +1674,56 @@ textarea.input {
 }
 .cart-line-end strong {
   font-size: 14px;
+}
+.line-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--red);
+}
+/* What was picked for a cake, each with its name. */
+.cake-specs {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-2);
+}
+.cake-specs dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.cake-specs dd {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.cake-specs .wide {
+  grid-column: 1 / -1;
+}
+.line-missing {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--red-dark);
 }
 .add-more {
   align-self: flex-start;
@@ -1791,18 +1979,18 @@ textarea.input {
   list-style: none;
 }
 .plain-lines li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
   font-size: 14.5px;
 }
-.plain-lines li span:first-child {
-  display: flex;
-  flex-direction: column;
+.bill .cake-specs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px 14px;
 }
-.plain-lines small {
-  font-size: 12.5px;
-  color: var(--muted);
+.bill .cake-specs > div {
+  display: block;
 }
 .help {
   flex-direction: row;

@@ -7,7 +7,9 @@ React + Vite only. No 3D, no animation libraries.
 
 Once connected, everything on it (products, sizes, prices, product types, offers, delivery fee,
 open/closed) comes from the **Cake Magic CRM**, under **Website** in the CRM sidebar. Orders placed
-here land in the CRM's **Orders** board as `website` orders.
+here land in the CRM's **Orders** board as `website` orders. What customers pick for a cake (flavour, type,
+category, weight, shape) and its price come from `src/lib/cakeOptions.js`, which must stay the same
+as the copies in the CRM's `server/src/lib` and `client/src/lib`.
 
 ## Demo mode (the default until the CRM is connected)
 

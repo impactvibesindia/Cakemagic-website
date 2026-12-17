@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CakeSlice, Minus, Plus, Star } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { needsChoice } from '../lib/pricing';
 
 // Square marker like a food-type symbol: green for 100% eggless, brown when the cake contains egg.
 export function EggMark({ product }) {
@@ -51,7 +52,7 @@ export function Stepper({ value, onMinus, onPlus, size = 'md', max = 50 }) {
 export function AddControl({ product, disabled }) {
   const { countFor, lastLineFor, setQty, addLine, openSheet, toast } = useStore();
   const count = countFor(product.id);
-  const customisable = product.variants.length > 1 || product.weights.length > 0 || product.flavours.length > 0 || (product.egglessAvailable && !product.egglessOnly);
+  const customisable = needsChoice(product);
 
   const add = () => {
     if (customisable) return openSheet(product);

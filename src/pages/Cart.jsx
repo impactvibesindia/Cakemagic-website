@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, BadgePercent, Bike, Check, CircleAlert, Info, MapPin, Phone, Plus, Store as StoreIcon, X } from 'lucide-react';
+import { ArrowLeft, BadgePercent, Bike, Check, CircleAlert, Info, MapPin, Pencil, Phone, Plus, Store as StoreIcon, X } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { EggMark, Photo, Stepper } from '../components/Bits';
+import CakeSpecs from '../components/CakeSpecs';
 import OtpLogin from '../components/OtpLogin';
 import { useAuth } from '../context/AuthContext';
 import { useStore } from '../context/StoreContext';
 import { DEMO, fetchMe, fetchQuote, placeOrder } from '../lib/api';
-import { money, offerCondition, offerText } from '../lib/pricing';
+import { flavoursFor } from '../lib/cakeOptions';
+import { cakeLists, lineItem, money, needsChoice, offerCondition, offerText } from '../lib/pricing';
 
 const OCCASIONS = {
   birthday: 'Birthday',
@@ -155,9 +157,12 @@ function CouponBox() {
   );
 }
 
+// A cake added before the shop asked for a flavour.
+const noFlavour = (l) => Boolean(l.product.cake && !l.flavour && flavoursFor(l.product.cake, cakeLists()).length > 1);
+
 export default function Cart() {
   const store = useStore();
-  const { lines, totals, setQty, fulfilment, setFulfilment, coupon, setCoupon, clearCart, rememberOrder } = store;
+  const { lines, totals, setQty, openSheet, fulfilment, setFulfilment, coupon, setCoupon, clearCart, rememberOrder } = store;
   const info = store.store;
   const { account, setAccount, logout } = useAuth();
   const navigate = useNavigate();
@@ -492,13 +497,23 @@ export default function Cart() {
                       <EggMark product={{ ...l.product, egglessOnly: l.eggless || l.product.egglessOnly }} />
                       <strong>{l.product.name}</strong>
                     </div>
-                    <small>{[l.label, l.flavour, l.eggless ? 'Eggless' : '', l.message ? `“${l.message}”` : ''].filter(Boolean).join(' · ')}</small>
                     <small className="muted">{money(l.price)} each</small>
+                    {needsChoice(l.product) && (
+                      <button type="button" className="line-edit" onClick={() => openSheet(l.product, l)}>
+                        <Pencil size={13} /> Edit
+                      </button>
+                    )}
                   </div>
                   <div className="cart-line-end">
                     <Stepper size="sm" value={l.quantity} onMinus={() => setQty(l.key, l.quantity - 1)} onPlus={() => setQty(l.key, l.quantity + 1)} />
                     <strong>{money(l.price * l.quantity)}</strong>
                   </div>
+                  <CakeSpecs item={lineItem(l)} />
+                  {noFlavour(l) && (
+                    <button type="button" className="line-missing" onClick={() => openSheet(l.product, l)}>
+                      <CircleAlert size={15} /> You have not picked a flavour. Choose one
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

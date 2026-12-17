@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchStore, instantStore, storageKey } from '../lib/api';
-import { deliveryFee, discountFor, lineLabel, setCurrency, unitPrice } from '../lib/pricing';
+import { weightAllowed } from '../lib/cakeOptions';
+import { deliveryFee, discountFor, lineLabel, setCakeLists, setCurrency, unitPrice } from '../lib/pricing';
 
 const StoreContext = createContext(null);
 
@@ -19,7 +20,14 @@ const write = (key, value) => {
   }
 };
 
-const lineKey = (l) => [l.productId, l.variantId || '', l.weightKg || '', l.eggless ? 'e' : '', l.flavour || '', l.message || ''].join('|');
+// The same cake with the same choices is one line; any difference makes a new one.
+const lineKey = (l) =>
+  [l.productId, l.variantId, l.weightKg, l.eggless ? 'e' : '', l.flavour, l.message, l.cakeType, l.cakeCategory, l.shape, l.shapeNote, l.designNote].map((v) => v || '').join('|');
+
+const useSettings = (store) => {
+  setCurrency(store.currency);
+  setCakeLists(store.cakeOptions);
+};
 
 // The last menu seen is kept so a returning visitor sees it at once while it refreshes.
 const CACHE_KEY = storageKey('cm_store_cache');
@@ -27,7 +35,7 @@ const ORDERS_KEY = storageKey('cm_my_orders');
 const COUPON_KEY = storageKey('cm_coupon_v2');
 const cached = () => {
   const data = instantStore() || read(CACHE_KEY, null);
-  if (data?.store) setCurrency(data.store.currency);
+  if (data?.store) useSettings(data.store);
   return data?.store ? data : null;
 };
 
@@ -40,7 +48,7 @@ export function StoreProvider({ children }) {
   const [cart, setCart] = useState(() => read('cm_cart_v2', []));
   const [coupon, setCoupon] = useState(() => read(COUPON_KEY, null)); // public offer object
   const [fulfilment, setFulfilment] = useState(() => read('cm_fulfilment', 'delivery'));
-  const [sheet, setSheet] = useState(null);
+  const [sheet, setSheet] = useState(null); // { product, line } - line when a cart line is being changed
   const [toasts, setToasts] = useState([]);
   const [orders, setOrders] = useState(() => read(ORDERS_KEY, []));
   const toastId = useRef(0);
@@ -49,7 +57,7 @@ export function StoreProvider({ children }) {
     setState((s) => ({ ...s, status: s.data ? 'ready' : 'loading', error: null }));
     fetchStore()
       .then((data) => {
-        setCurrency(data.store.currency);
+        useSettings(data.store);
         write(CACHE_KEY, data);
         setState({ status: 'ready', data, error: null });
       })
@@ -75,6 +83,7 @@ export function StoreProvider({ children }) {
       list.filter((l) => {
         const p = productById.get(l.productId);
         if (!p) return false;
+        if (p.cake?.weights.length && l.weightKg) return weightAllowed(p.cake, l.weightKg);
         if (p.variants.length && !p.variants.some((v) => v.id === l.variantId)) return false;
         return true;
       })
@@ -101,6 +110,16 @@ export function StoreProvider({ children }) {
     },
     []
   );
+
+  // Changed choices stay in the same place in the cart, or join a line that is already the same.
+  const replaceLine = useCallback((oldKey, line, quantity) => {
+    const key = lineKey(line);
+    setCart((list) => {
+      const twin = key !== oldKey && list.find((l) => l.key === key);
+      const next = { ...line, key, quantity: Math.min(50, quantity + (twin ? twin.quantity : 0)) };
+      return list.filter((l) => l !== twin).map((l) => (l.key === oldKey ? next : l));
+    });
+  }, []);
 
   const setQty = useCallback((key, quantity) => {
     setCart((list) => (quantity <= 0 ? list.filter((l) => l.key !== key) : list.map((l) => (l.key === key ? { ...l, quantity: Math.min(50, quantity) } : l))));
@@ -153,6 +172,7 @@ export function StoreProvider({ children }) {
     lines,
     totals,
     addLine,
+    replaceLine,
     setQty,
     clearCart,
     countFor,
@@ -162,7 +182,7 @@ export function StoreProvider({ children }) {
     fulfilment,
     setFulfilment,
     sheet,
-    openSheet: setSheet,
+    openSheet: (product, line) => setSheet({ product, line }),
     closeSheet: () => setSheet(null),
     toasts,
     toast,

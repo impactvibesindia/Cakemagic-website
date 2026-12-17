@@ -107,6 +107,11 @@ const cartBody = (cart) =>
     weightKg: l.weightKg || undefined,
     eggless: l.eggless,
     flavour: l.flavour || undefined,
+    cakeType: l.cakeType || undefined,
+    cakeCategory: l.cakeCategory || undefined,
+    shape: l.shape || undefined,
+    shapeNote: l.shapeNote || undefined,
+    designNote: l.designNote || undefined,
     message: l.message || undefined,
     quantity: l.quantity,
   }));
