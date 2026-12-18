@@ -5,6 +5,7 @@ import { demoRequest, demoStore } from './demo';
 // orders kept in the browser (see demo.js). Set VITE_USE_CRM=true to use the CRM.
 export const DEMO = !/^(true|1|yes)$/i.test(String(import.meta.env.VITE_USE_CRM || '').trim());
 const BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/+$/, '');
+export const orderMediaUrl = (path) => path?.startsWith('/api/public/order-media/') ? `${BASE}${path}` : '';
 
 // Demo and live logins, orders and menus are stored apart in the browser.
 export const storageKey = (name) => (DEMO ? `${name}_demo` : name);

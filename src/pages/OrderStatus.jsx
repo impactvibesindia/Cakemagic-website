@@ -4,7 +4,8 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import CakeSpecs from '../components/CakeSpecs';
 import { waLink } from '../components/Layout';
 import { useStore } from '../context/StoreContext';
-import { DEMO, fetchOrder, payOrder } from '../lib/api';
+import { DEMO, fetchOrder, payOrder, orderMediaUrl } from '../lib/api';
+import './orderReferences.css';
 import { kgLabel, money } from '../lib/pricing';
 
 const STEPS = {
@@ -225,6 +226,15 @@ export default function OrderStatus() {
           </div>
         )}
       </section>
+
+      {(order.remarks || order.customerAttachments?.length > 0) && <section className="panel customer-order-references">
+        <h2>Your remarks & references</h2>
+        {order.remarks && <p className="customer-order-remark">{order.remarks}</p>}
+        <div className="customer-order-files">{(order.customerAttachments || []).map((file, index) => <div key={file.url.split('?')[0]}>
+          {file.kind === 'image' ? <a href={orderMediaUrl(file.url)} target="_blank" rel="noreferrer"><img src={orderMediaUrl(file.url)} alt={`Your reference photo ${index + 1}`} loading="lazy" /></a> : <audio controls preload="metadata" src={orderMediaUrl(file.url)} aria-label={`Your voice remark ${index + 1}`} />}
+          <small>{file.fileName || (file.kind === 'image' ? 'Reference photo' : 'Voice remark')}</small>
+        </div>)}</div>
+      </section>}
 
       {store && (store.phone || wa) && (
         <section className="panel help">

@@ -1,0 +1,5 @@
+.customer-order-remark{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.customer-order-files{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+.customer-order-files>div{min-width:0;padding:12px;border:1px solid #eee2db;border-radius:12px;display:flex;flex-direction:column;gap:8px}
+.customer-order-files img{width:100%;height:180px;object-fit:contain;background:#fbf8f5;border-radius:8px}
+.customer-order-files audio{width:100%}.customer-order-files small{overflow-wrap:anywhere;color:#73675f}
